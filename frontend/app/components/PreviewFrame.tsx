@@ -27,25 +27,24 @@ export function PreviewFrame({ files }: { files?: FileNode }) {
 
   const startedRef = useRef(false);
   const devProcessRef = useRef<WebContainerProcess>(null);
+  const filesRef = useRef(files);
+  filesRef.current = files;
+
+  const hasFiles = Boolean(files);
 
   const appendLog = (chunk: string) =>
     setLogs((prev) => [...prev, chunk].slice(-200));
 
-  // Boot / install / run the project the first time files are available.
+  // Boot / install / run the project once files are available. The generated
+  // files keep changing while the model streams steps, so the boot sequence
+  // reads them from a ref and only depends on whether any file exists yet.
   useEffect(() => {
+    const files = filesRef.current;
     if (!webcontainer || !files || startedRef.current) return;
     startedRef.current = true;
 
-    let disposed = false;
-
     const pipe = (process: WebContainerProcess) =>
-      process.output.pipeTo(
-        new WritableStream({
-          write(chunk) {
-            if (!disposed) appendLog(chunk);
-          },
-        }),
-      );
+      process.output.pipeTo(new WritableStream({ write: appendLog }));
 
     (async () => {
       try {
@@ -60,24 +59,17 @@ export function PreviewFrame({ files }: { files?: FileNode }) {
           throw new Error(`npm install exited with code ${installExit}`);
         }
 
-        if (disposed) return;
-
         setStatus("starting");
         const dev = await webcontainer.spawn("npm", ["run", "dev"]);
         devProcessRef.current = dev;
         pipe(dev);
       } catch (err) {
-        if (disposed) return;
         startedRef.current = false;
         setStatus("error");
         setError(err instanceof Error ? err.message : String(err));
       }
     })();
-
-    return () => {
-      disposed = true;
-    };
-  }, [webcontainer, files]);
+  }, [webcontainer, hasFiles]);
 
   // Hot-write later file updates into the already running container.
   useEffect(() => {
@@ -126,8 +118,8 @@ export function PreviewFrame({ files }: { files?: FileNode }) {
   }, [bootError]);
 
   useEffect(() => {
-    if (webcontainer && status === "booting" && !files) setStatus("idle");
-  }, [webcontainer, status, files]);
+    if (webcontainer && status === "booting" && !hasFiles) setStatus("idle");
+  }, [webcontainer, status, hasFiles]);
 
   if (url) {
     return (
