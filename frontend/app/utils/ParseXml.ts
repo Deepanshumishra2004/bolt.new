@@ -9,7 +9,7 @@ export function parseXml(xmlString: string): fileStr[] {
   let idCounter = 1;
 
   while ((match = regex.exec(xmlString)) !== null) {
-    const [_, filePath, content] = match;
+    const [, filePath, content] = match;
 
     // Determine type
     const typeMatch = /type="([^"]+)"/i.exec(match[0]);

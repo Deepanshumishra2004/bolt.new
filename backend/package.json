@@ -17,8 +17,6 @@
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
-    "socket": "^1.1.23",
-    "typecript": "^0.0.1-security",
     "typescript": "^5.9.3"
   },
   "devDependencies": {
