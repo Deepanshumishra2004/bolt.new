@@ -3,15 +3,25 @@
 import { useState } from "react";
 import { FileNode } from "../utils/type";
 
-export function FileTree({ node, onSelectFile , selectedFile}: { node: FileNode; onSelectFile?: (file: FileNode) => void, selectedFile : FileNode }) {
+export function FileTree({
+  node,
+  onSelectFile,
+  selectedPath,
+  path = "",
+}: {
+  node: FileNode;
+  onSelectFile: (path: string) => void;
+  selectedPath: string | null;
+  path?: string;
+}) {
 
-  const [isOpen, setIsOpen]=useState(true);
+  const [isOpen, setIsOpen] = useState(true);
 
   if (node.type === "file")
     return (
       <div
-        className={`cursor-pointer hover:text-blue-400 hover:bg-gray-800 rounded ${selectedFile === node ? 'bg-gray-600' : ''}`}
-        onClick={() => onSelectFile(node)}
+        className={`cursor-pointer hover:text-blue-400 hover:bg-gray-800 rounded ${selectedPath === path ? 'bg-gray-600' : ''}`}
+        onClick={() => onSelectFile(path)}
       >
         📄 {node.name}
       </div>
@@ -26,10 +36,11 @@ export function FileTree({ node, onSelectFile , selectedFile}: { node: FileNode;
         <div className="ml-2 border-l pl-2">
           {node.children?.map((child) => (
             <FileTree
-              key={child.name}
+              key={`${child.type}-${child.name}`}
               node={child}
+              path={path ? `${path}/${child.name}` : child.name}
               onSelectFile={onSelectFile}
-              selectedFile={selectedFile}
+              selectedPath={selectedPath}
             />
           ))}
         </div>
